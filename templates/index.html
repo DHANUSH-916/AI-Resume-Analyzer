@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>AI Resume Analyzer</h1>
+            <p>Analyze your resume and discover how well it matches your dream job.</p>
+        </header>
+
+        <div class="card">
+
+    <h2>Analyze Your Resume</h2>
+    <p class="subtitle">Upload your resume and enter the job description.</p>
+
+    <form action="/analyze" method="POST" enctype="multipart/form-data">
+
+        <label>Upload Your Resume (PDF)</label>
+        <input type="file" name="resume" accept=".pdf" required>
+
+        <label>Job Description</label>
+        <textarea name="job_description" rows="8"
+        placeholder="Paste the job description here..." required></textarea>
+
+        <button type="submit">Analyze Resume</button>
+
+    </form>
+
+</div>
+
+        <footer>
+            <p>AI Resume Analyzer | Powered by Python and Generative AI</p>
+        </footer>
+
+    </div>
+
+</body>
+</html>

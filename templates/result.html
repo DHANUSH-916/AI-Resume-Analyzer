@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Resume Analysis Results</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .result-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0 25px;
+            overflow-x: auto;
+        }
+
+        .result-box pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .section-title {
+            margin-top: 30px;
+            color: #2563eb;
+        }
+
+        .chunk-count {
+            background: #dbeafe;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .chunk-box h3 {
+            color: #2563eb;
+            margin-bottom: 12px;
+        }
+
+        .back-button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .back-button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="card">
+
+            <h1>Resume Analysis Results</h1>
+
+            <p class="subtitle">
+                Your resume has been uploaded and processed successfully!
+            </p>
+
+
+            <!-- Extracted Resume Text -->
+
+            <h2 class="section-title">
+                Extracted Resume Content
+            </h2>
+
+            <div class="result-box">
+
+                <pre>{{ resume_text }}</pre>
+
+            </div>
+
+
+            <!-- Job Description -->
+
+            <h2 class="section-title">
+                Job Description
+            </h2>
+
+            <div class="result-box">
+
+                <pre>{{ job_description }}</pre>
+
+            </div>
+
+
+            <!-- Text Chunking Results -->
+
+            <h2 class="section-title">
+                Resume Text Chunks
+            </h2>
+
+            <div class="chunk-count">
+
+                Total Chunks: {{ chunks|length }}
+
+            </div>
+
+
+            <!-- Display Individual Chunks -->
+
+            {% for chunk in chunks %}
+
+                <div class="result-box chunk-box">
+
+                    <h3>Chunk {{ loop.index }}</h3>
+
+                    <pre>{{ chunk }}</pre>
+
+                </div>
+
+            {% endfor %}
+
+
+            <!-- Back Button -->
+
+            <a href="/" style="text-decoration: none;">
+
+                <button class="back-button" type="button">
+                    Back to Home
+                </button>
+
+            </a>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>
