@@ -7,60 +7,110 @@
 
     <title>Resume Analysis Results</title>
 
-    <link rel="stylesheet"
-    href="{{ url_for('static', filename='style.css') }}">
-
     <style>
-        .result-box {
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 20px;
-            margin: 15px 0 25px;
-            overflow-x: auto;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        .result-box pre {
-            white-space: pre-wrap;
-            word-wrap: break-word;
+        body {
             font-family: Arial, sans-serif;
-            font-size: 14px;
-            line-height: 1.6;
+            background: #f4f6f9;
+            color: #333;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #243b64;
+            margin-bottom: 30px;
+        }
+
+        .result-box {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
         }
 
         .section-title {
-            margin-top: 30px;
-            color: #2563eb;
+            color: #243b64;
+            margin-bottom: 20px;
+            font-size: 23px;
         }
 
-        .chunk-count {
-            background: #dbeafe;
-            padding: 12px;
-            border-radius: 8px;
-            margin: 15px 0;
+        .score {
+            text-align: center;
+            font-size: 48px;
             font-weight: bold;
+            color: #198754;
+            margin: 20px 0;
         }
 
-        .chunk-box h3 {
-            color: #2563eb;
+        .skill-category {
+            background: #f8faff;
+            border: 1px solid #dce5f2;
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        .skill-category h3 {
+            color: #243b64;
             margin-bottom: 12px;
+        }
+
+        .skill-category p {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+
+        .analysis-content {
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        .content-text {
+            line-height: 1.7;
+            overflow-wrap: anywhere;
         }
 
         .back-button {
             display: block;
-            width: 100%;
-            padding: 14px;
-            margin-top: 25px;
-            background: #2563eb;
+            width: fit-content;
+            margin: 25px auto;
+            padding: 12px 25px;
+            background: #243b64;
             color: white;
-            border: none;
+            text-decoration: none;
             border-radius: 6px;
-            font-size: 16px;
-            cursor: pointer;
         }
 
         .back-button:hover {
-            background: #1d4ed8;
+            background: #172b4d;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #ddd;
+            margin: 20px 0;
+        }
+
+        ul {
+            padding-left: 22px;
+            line-height: 1.9;
+        }
+
+        .empty-message {
+            color: #777;
+            font-style: italic;
         }
     </style>
 
@@ -70,80 +120,229 @@
 
     <div class="container">
 
-        <div class="card">
+        <h1>AI Resume Analysis Results</h1>
 
-            <h1>Resume Analysis Results</h1>
 
-            <p class="subtitle">
-                Your resume has been uploaded and processed successfully!
+        <!-- OVERALL MATCH SCORE -->
+
+        <div class="result-box">
+
+            <h2 class="section-title">
+                Resume Matching Score
+            </h2>
+
+            <h3>Overall Match Score</h3>
+
+            <div class="score">
+                {{ match_score }}%
+            </div>
+
+            <p class="content-text">
+                Your resume matches
+                {{ match_score }}%
+                of the identified skills in the job description.
             </p>
 
-
-            <!-- Extracted Resume Text -->
-
-            <h2 class="section-title">
-                Extracted Resume Content
-            </h2>
-
-            <div class="result-box">
-
-                <pre>{{ resume_text }}</pre>
-
-            </div>
+        </div>
 
 
-            <!-- Job Description -->
+        <!-- SKILL CATEGORIZATION -->
+
+        <div class="result-box">
 
             <h2 class="section-title">
-                Job Description
+                Skill Categories
             </h2>
 
-            <div class="result-box">
+            {% for category, details in skill_categories.items() %}
 
-                <pre>{{ job_description }}</pre>
+                <div class="skill-category">
 
-            </div>
+                    <h3>{{ category }}</h3>
 
+                    <p>
+                        <strong>Category Score:</strong>
+                        {{ details.score }}%
+                    </p>
 
-            <!-- Text Chunking Results -->
+                    <p>
+                        <strong>Required Skills:</strong>
+                        {% if details.required %}
+                            {{ details.required | join(', ') }}
+                        {% else %}
+                            None
+                        {% endif %}
+                    </p>
 
-            <h2 class="section-title">
-                Resume Text Chunks
-            </h2>
+                    <p>
+                        <strong>Matching Skills:</strong>
+                        {% if details.matched %}
+                            {{ details.matched | join(', ') }}
+                        {% else %}
+                            None
+                        {% endif %}
+                    </p>
 
-            <div class="chunk-count">
-
-                Total Chunks: {{ chunks|length }}
-
-            </div>
-
-
-            <!-- Display Individual Chunks -->
-
-            {% for chunk in chunks %}
-
-                <div class="result-box chunk-box">
-
-                    <h3>Chunk {{ loop.index }}</h3>
-
-                    <pre>{{ chunk }}</pre>
+                    <p>
+                        <strong>Missing Skills:</strong>
+                        {% if details.missing %}
+                            {{ details.missing | join(', ') }}
+                        {% else %}
+                            None
+                        {% endif %}
+                    </p>
 
                 </div>
 
+            {% else %}
+
+                <p class="empty-message">
+                    No technical skills were identified in the job description.
+                </p>
+
             {% endfor %}
 
+        </div>
 
-            <!-- Back Button -->
 
-            <a href="/" style="text-decoration: none;">
+        <!-- MATCHED SKILLS -->
 
-                <button class="back-button" type="button">
-                    Back to Home
-                </button>
+        <div class="result-box">
 
-            </a>
+            <h2 class="section-title">
+                Matching Skills
+            </h2>
+
+            {% if matched_skills %}
+
+                <ul>
+                    {% for skill in matched_skills %}
+                        <li>{{ skill }}</li>
+                    {% endfor %}
+                </ul>
+
+            {% else %}
+
+                <p class="empty-message">
+                    No matching skills found.
+                </p>
+
+            {% endif %}
 
         </div>
+
+
+        <!-- MISSING SKILLS -->
+
+        <div class="result-box">
+
+            <h2 class="section-title">
+                Missing Skills
+            </h2>
+
+            {% if missing_skills %}
+
+                <ul>
+                    {% for skill in missing_skills %}
+                        <li>{{ skill }}</li>
+                    {% endfor %}
+                </ul>
+
+            {% else %}
+
+                <p class="empty-message">
+                    No missing skills identified.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- AI GENERATED ANALYSIS -->
+
+        <div class="result-box">
+
+            <h2 class="section-title">
+                AI Resume Analysis
+            </h2>
+
+            <div class="analysis-content">
+                {{ analysis }}
+            </div>
+
+        </div>
+
+
+        <!-- RETRIEVED RESUME CHUNKS -->
+
+        <div class="result-box">
+
+            <h2 class="section-title">
+                RAG Retrieved Resume Information
+            </h2>
+
+            {% if retrieved_chunks %}
+
+                {% for chunk in retrieved_chunks %}
+
+                    <div class="skill-category">
+
+                        <p class="content-text">
+                            {{ chunk }}
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="empty-message">
+                    No relevant resume information retrieved.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- TECHNICAL INFORMATION -->
+
+        <div class="result-box">
+
+            <h2 class="section-title">
+                Technical Information
+            </h2>
+
+            <p>
+                <strong>Total Chunks:</strong>
+                {{ chunks | length }}
+            </p>
+
+            <p>
+                <strong>Embedding Count:</strong>
+                {{ embedding_count }}
+            </p>
+
+            <p>
+                <strong>Embedding Dimensions:</strong>
+                {{ embedding_dimensions }}
+            </p>
+
+            <p>
+                <strong>Stored Chunks in ChromaDB:</strong>
+                {{ stored_count }}
+            </p>
+
+        </div>
+
+
+        <!-- BACK BUTTON -->
+
+        <a href="/" class="back-button">
+            Analyze Another Resume
+        </a>
 
     </div>
 
