@@ -1,7 +1,8 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, send_file, abort
 from werkzeug.utils import secure_filename
 import fitz
 import os
+import uuid
 
 # Import RAG modules
 from rag.text_splitter import split_resume_text
@@ -12,6 +13,9 @@ from rag.llm import generate_analysis
 
 # Import Resume Matcher
 from rag.matcher import calculate_match_score
+
+# Import PDF Report Generator
+from rag.pdf_report import generate_pdf_report
 
 
 # ==========================================
@@ -25,6 +29,22 @@ UPLOAD_FOLDER = "uploads"
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+# Temporary report storage
+report_store = {}
+
+
+# ==========================================
+# CUSTOM ERROR PAGE
+# ==========================================
+
+def show_error(message, status_code):
+
+    return render_template(
+        "error.html",
+        error_message=message,
+        error_code=status_code
+    ), status_code
 
 
 # ==========================================
@@ -44,154 +64,274 @@ def home():
 @app.route("/analyze", methods=["POST"])
 def analyze():
 
-    # Get uploaded resume
-    resume_file = request.files.get("resume")
+    filepath = None
 
-    # Get job description
-    job_description = request.form.get("job_description", "").strip()
+    try:
 
-    # Validate inputs
-    if not resume_file or resume_file.filename == "":
-        return "Please upload a resume PDF."
+        # STEP 1: GET USER INPUT
 
-    if not resume_file.filename.lower().endswith(".pdf"):
-        return "Only PDF files are allowed."
+        resume_file = request.files.get("resume")
 
-    if not job_description:
-        return "Please enter a job description."
+        job_description = request.form.get(
+            "job_description", ""
+        ).strip()
 
-    # Save uploaded resume
-    filename = secure_filename(resume_file.filename)
+        if not resume_file or resume_file.filename == "":
 
-    filepath = os.path.join(
-        app.config["UPLOAD_FOLDER"],
-        filename
-    )
+            return show_error("Please upload a resume PDF.", 400)
 
-    resume_file.save(filepath)
+        if not resume_file.filename.lower().endswith(".pdf"):
 
-    # ======================================
-    # STEP 1: EXTRACT RESUME TEXT
-    # ======================================
+            return show_error("Only PDF files are allowed.", 400)
 
-    doc = fitz.open(filepath)
+        if not job_description:
 
-    resume_text = ""
+            return show_error("Please enter a job description.", 400)
 
-    for page in doc:
+        # STEP 2: GENERATE UNIQUE RESUME ID
 
-        resume_text += page.get_text()
+        resume_id = str(uuid.uuid4())
 
-    doc.close()
+        # STEP 3: SAVE RESUME
 
-    if not resume_text.strip():
-        return "No readable text found in the PDF. Please upload a text-based PDF."
+        filename = secure_filename(resume_file.filename)
 
-    # ======================================
-    # STEP 2: TEXT CHUNKING
-    # ======================================
+        filename = f"{resume_id}_{filename}"
 
-    chunks = split_resume_text(resume_text)
+        filepath = os.path.join(
+            app.config["UPLOAD_FOLDER"],
+            filename
+        )
 
-    # ======================================
-    # STEP 3: GENERATE EMBEDDINGS
-    # ======================================
+        resume_file.save(filepath)
 
-    embeddings = generate_embeddings(chunks)
+        # STEP 4: EXTRACT PDF TEXT
 
-    embedding_count = len(embeddings)
+        try:
 
-    embedding_dimensions = (
-        len(embeddings[0])
-        if embedding_count > 0
-        else 0
-    )
+            doc = fitz.open(filepath)
 
-    # ======================================
-    # STEP 4: STORE IN CHROMADB
-    # ======================================
+            resume_text = ""
 
-    stored_count = store_embeddings(
-        chunks,
-        embeddings
-    )
+            for page in doc:
+                resume_text += page.get_text()
 
-    # ======================================
-    # STEP 5: RAG RETRIEVAL
-    # ======================================
+            doc.close()
 
-    retrieved_chunks = retrieve_relevant_chunks(
-        job_description,
-        top_k=3
-    )
+        except Exception as e:
 
-    # ======================================
-    # STEP 6: GROQ LLM ANALYSIS
-    # ======================================
+            print("PDF Extraction Error:", e)
 
-    analysis = generate_analysis(
-        job_description,
-        retrieved_chunks
-    )
+            return show_error(
+                "Unable to read the PDF. Please upload a valid PDF file.",
+                400
+            )
 
-    # ======================================
-    # STEP 7: RESUME MATCHING SCORE
-    # ======================================
+        if not resume_text.strip():
 
-    match_result = calculate_match_score(
-        resume_text,
-        job_description
-    )
+            return show_error(
+                "No readable text found. Please upload a text-based PDF.",
+                400
+            )
 
-    match_score = match_result["score"]
+        # STEP 5: TEXT CHUNKING
 
-    matched_skills = match_result["matched_skills"]
+        chunks = split_resume_text(resume_text)
 
-    missing_skills = match_result["missing_skills"]
+        if not chunks:
 
-    required_skills = match_result["required_skills"]
+            return show_error(
+                "Unable to extract meaningful resume content.",
+                400
+            )
 
-    # ======================================
-    # STEP 8: SKILL CATEGORIZATION
-    # ======================================
+        # STEP 6: GENERATE EMBEDDINGS
 
-    skill_categories = match_result["skill_categories"]
+        embeddings = generate_embeddings(chunks)
 
-    # ======================================
-    # STEP 9: DISPLAY RESULTS
-    # ======================================
+        embedding_count = len(embeddings)
 
-    return render_template(
+        if embedding_count == 0:
 
-        "result.html",
+            return show_error(
+                "Unable to generate resume embeddings.",
+                500
+            )
 
-        resume_text=resume_text,
+        embedding_dimensions = len(embeddings[0])
 
-        job_description=job_description,
+        # STEP 7: STORE IN CHROMADB
 
-        chunks=chunks,
+        stored_count = store_embeddings(
+            chunks,
+            embeddings,
+            resume_id
+        )
 
-        embedding_count=embedding_count,
+        # STEP 8: RAG RETRIEVAL
 
-        embedding_dimensions=embedding_dimensions,
+        retrieved_chunks = retrieve_relevant_chunks(
+            job_description,
+            resume_id,
+            top_k=3
+        )
 
-        stored_count=stored_count,
+        if not retrieved_chunks:
 
-        retrieved_chunks=retrieved_chunks,
+            return show_error(
+                "Unable to retrieve relevant resume information.",
+                500
+            )
 
-        analysis=analysis,
+        # STEP 9: STRUCTURED AI ANALYSIS
 
-        match_score=match_score,
+        analysis_data = generate_analysis(
+            job_description,
+            retrieved_chunks
+        )
 
-        matched_skills=matched_skills,
+        # STEP 10: RESUME MATCHING SCORE
 
-        missing_skills=missing_skills,
+        match_result = calculate_match_score(
+            resume_text,
+            job_description
+        )
 
-        required_skills=required_skills,
+        match_score = match_result["score"]
 
-        skill_categories=skill_categories
+        matched_skills = match_result["matched_skills"]
 
-    )
+        missing_skills = match_result["missing_skills"]
+
+        required_skills = match_result["required_skills"]
+
+        skill_categories = match_result["skill_categories"]
+
+        # STEP 11: CREATE REPORT ID
+
+        report_id = str(uuid.uuid4())
+
+        # Store report information temporarily
+        report_store[report_id] = {
+            "analysis_data": analysis_data,
+            "match_score": match_result,
+            "matched_skills": matched_skills,
+            "missing_skills": missing_skills,
+            "required_skills": required_skills,
+            "skill_categories": skill_categories
+        }
+
+        # STEP 12: DISPLAY RESULTS
+
+        return render_template(
+
+            "result.html",
+
+            resume_text=resume_text,
+
+            job_description=job_description,
+
+            chunks=chunks,
+
+            embedding_count=embedding_count,
+
+            embedding_dimensions=embedding_dimensions,
+
+            stored_count=stored_count,
+
+            retrieved_chunks=retrieved_chunks,
+
+            analysis_data=analysis_data,
+
+            match_score=match_score,
+
+            matched_skills=matched_skills,
+
+            missing_skills=missing_skills,
+
+            required_skills=required_skills,
+
+            skill_categories=skill_categories,
+
+            report_id=report_id
+
+        )
+
+    except Exception as e:
+
+        print("Unexpected Application Error:", e)
+
+        return show_error(
+            "Something went wrong. Please try again.",
+            500
+        )
+
+    finally:
+
+        # STEP 13: CLEANUP UPLOADED PDF
+
+        if filepath and os.path.exists(filepath):
+
+            try:
+
+                os.remove(filepath)
+
+            except OSError as e:
+
+                print("File Cleanup Error:", e)
+
+
+# ==========================================
+# DOWNLOAD PDF REPORT
+# ==========================================
+
+@app.route("/download-report/<report_id>")
+def download_report(report_id):
+
+    report = report_store.get(report_id)
+
+    if not report:
+
+        abort(404)
+
+    try:
+
+        pdf_buffer = generate_pdf_report(
+
+            analysis_data=report["analysis_data"],
+
+            match_score=report["match_score"],
+
+            matched_skills=report["matched_skills"],
+
+            missing_skills=report["missing_skills"],
+
+            required_skills=report["required_skills"],
+
+            skill_categories=report["skill_categories"]
+
+        )
+
+        return send_file(
+
+            pdf_buffer,
+
+            mimetype="application/pdf",
+
+            as_attachment=True,
+
+            download_name="AI_Resume_Analysis_Report.pdf"
+
+        )
+
+    except Exception as e:
+
+        print("PDF Generation Error:", e)
+
+        return show_error(
+            "Unable to generate the PDF report. Please try again.",
+            500
+        )
 
 
 # ==========================================

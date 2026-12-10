@@ -1,46 +1,463 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AI Resume Analyzer</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e0eaff, #f3e8ff, #eef2ff);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* Navigation */
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 22px 8%;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: 800;
+            color: #2563eb;
+        }
+
+        .logo span {
+            color: #7c3aed;
+        }
+
+        .nav-badge {
+            background: white;
+            padding: 9px 18px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #2563eb;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        /* Hero Section */
+
+        .hero {
+            text-align: center;
+            padding: 45px 20px 30px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #2563eb;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: 46px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+        }
+
+        .hero h1 span {
+            color: #2563eb;
+        }
+
+        .hero p {
+            font-size: 17px;
+            color: #64748b;
+            line-height: 1.7;
+        }
+
+        /* Main Container */
+
+        .main-container {
+            max-width: 900px;
+            margin: 25px auto 50px;
+            padding: 0 20px;
+        }
+
+        /* Upload Card */
+
+        .upload-card {
+            background: white;
+            padding: 42px;
+            border-radius: 22px;
+            box-shadow: 0 20px 50px rgba(37, 99, 235, 0.10);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-heading {
+            margin-bottom: 30px;
+        }
+
+        .card-heading h2 {
+            font-size: 27px;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .card-heading p {
+            font-size: 15px;
+            color: #64748b;
+        }
+
+        /* Labels */
+
+        label {
+            display: block;
+            font-size: 15px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        /* File Upload */
+
+        .file-upload {
+            width: 100%;
+            padding: 22px;
+            background: #f8faff;
+            border: 2px dashed #93b4ff;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .file-upload:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .file-info {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+
+        /* Textarea */
+
+        textarea {
+            width: 100%;
+            min-height: 190px;
+            padding: 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            outline: none;
+            transition: 0.3s;
+            background: #ffffff;
+        }
+
+        textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.09);
+        }
+
+        textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        /* Analyze Button */
+
+        .analyze-btn {
+            width: 100%;
+            padding: 17px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(79, 70, 229, 0.25);
+        }
+
+        /* Features */
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-top: 30px;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.75);
+            padding: 22px 15px;
+            border-radius: 14px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .feature-icon {
+            font-size: 25px;
+            margin-bottom: 10px;
+        }
+
+        .feature-card h3 {
+            font-size: 14px;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .feature-card p {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* Footer */
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        /* Responsive Design */
+
+        @media(max-width: 768px) {
+
+            nav {
+                padding: 18px 5%;
+            }
+
+            .hero {
+                padding-top: 30px;
+            }
+
+            .hero h1 {
+                font-size: 34px;
+            }
+
+            .hero p {
+                font-size: 14px;
+            }
+
+            .upload-card {
+                padding: 25px;
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media(max-width: 400px) {
+
+            .hero h1 {
+                font-size: 29px;
+            }
+
+            .card-heading h2 {
+                font-size: 23px;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-    <div class="container">
+    <!-- Navigation -->
 
-        <header>
-            <h1>AI Resume Analyzer</h1>
-            <p>Analyze your resume and discover how well it matches your dream job.</p>
-        </header>
+    <nav>
 
-        <div class="card">
+        <div class="logo">
+            AI Resume<span>Analyzer</span>
+        </div>
 
-    <h2>Analyze Your Resume</h2>
-    <p class="subtitle">Upload your resume and enter the job description.</p>
+        <div class="nav-badge">
+            ✦ Powered by Generative AI
+        </div>
 
-    <form action="/analyze" method="POST" enctype="multipart/form-data">
+    </nav>
 
-        <label>Upload Your Resume (PDF)</label>
-        <input type="file" name="resume" accept=".pdf" required>
 
-        <label>Job Description</label>
-        <textarea name="job_description" rows="8"
-        placeholder="Paste the job description here..." required></textarea>
+    <!-- Hero Section -->
 
-        <button type="submit">Analyze Resume</button>
+    <section class="hero">
 
-    </form>
+        <div class="hero-badge">
+            🚀 Smart Career Assistant
+        </div>
 
-</div>
+        <h1>
+            AI Resume <span>Analyzer</span>
+        </h1>
 
-        <footer>
-            <p>AI Resume Analyzer | Powered by Python and Generative AI</p>
-        </footer>
+        <p>
+            Analyze your resume, discover skill gaps, and find out
+            how well your profile matches your dream job.
+        </p>
+
+    </section>
+
+
+    <!-- Main Upload Section -->
+
+    <div class="main-container">
+
+        <div class="upload-card">
+
+            <div class="card-heading">
+
+                <h2>Analyze Your Resume</h2>
+
+                <p>
+                    Upload your resume and provide the job description
+                    to receive your personalized AI analysis.
+                </p>
+
+            </div>
+
+
+            <form action="/analyze" method="POST" enctype="multipart/form-data">
+
+                <!-- Resume Upload -->
+
+                <div class="form-group">
+
+                    <label for="resume">
+                        📄 Upload Your Resume (PDF)
+                    </label>
+
+                    <div class="file-upload">
+
+                        <input
+                            type="file"
+                            id="resume"
+                            name="resume"
+                            accept=".pdf,application/pdf"
+                            required
+                        >
+
+                        <p class="file-info">
+                            Supported format: PDF only
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Job Description -->
+
+                <div class="form-group">
+
+                    <label for="job_description">
+                        💼 Job Description
+                    </label>
+
+                    <textarea
+                        id="job_description"
+                        name="job_description"
+                        placeholder="Paste the complete job description here..."
+                        required
+                    ></textarea>
+
+                </div>
+
+
+                <!-- Submit Button -->
+
+                <button type="submit" class="analyze-btn">
+                    ✨ Analyze My Resume →
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- Features -->
+
+        <div class="features">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">🤖</div>
+
+                <h3>AI-Powered Analysis</h3>
+
+                <p>Intelligent resume analysis using LLMs.</p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">🎯</div>
+
+                <h3>Skill Matching</h3>
+
+                <p>Identify matching skills and skill gaps.</p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">📊</div>
+
+                <h3>Detailed Reports</h3>
+
+                <p>Get scores and downloadable PDF feedback.</p>
+
+            </div>
+
+        </div>
 
     </div>
 
+
+    <!-- Footer -->
+
+    <footer>
+
+        AI Resume Analyzer | Built with Python, Flask, RAG and Generative AI
+
+    </footer>
+
 </body>
+
 </html>

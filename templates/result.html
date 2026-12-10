@@ -5,9 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Resume Analysis Results</title>
+    <title>AI Resume Analyzer | Dashboard</title>
 
     <style>
+
         * {
             margin: 0;
             padding: 0;
@@ -15,336 +16,962 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f9;
-            color: #333;
-            padding: 30px 15px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+            color: #1e293b;
+            min-height: 100vh;
+            padding: 35px 20px;
         }
 
         .container {
-            max-width: 1000px;
+            max-width: 1150px;
             margin: auto;
         }
 
-        h1 {
+        /* HEADER */
+
+        .header {
             text-align: center;
-            color: #243b64;
-            margin-bottom: 30px;
+            margin-bottom: 35px;
         }
 
-        .result-box {
+        .header-badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #2563eb;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 38px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .header h1 span {
+            color: #2563eb;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        /* COMMON CARDS */
+
+        .card {
             background: white;
-            padding: 25px;
+            padding: 30px;
             margin-bottom: 25px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(30, 64, 175, 0.06);
+            border: 1px solid #e2e8f0;
         }
 
         .section-title {
-            color: #243b64;
-            margin-bottom: 20px;
             font-size: 23px;
+            color: #1e293b;
+            margin-bottom: 25px;
+            font-weight: 750;
         }
 
-        .score {
-            text-align: center;
-            font-size: 48px;
-            font-weight: bold;
-            color: #198754;
-            margin: 20px 0;
+        /* OVERALL SCORE */
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 65px;
+            flex-wrap: wrap;
+            padding: 15px;
         }
 
-        .skill-category {
-            background: #f8faff;
-            border: 1px solid #dce5f2;
-            padding: 18px;
-            margin: 15px 0;
-            border-radius: 8px;
+        .circle {
+            width: 220px;
+            height: 220px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: conic-gradient(
+                #2563eb 0 var(--score),
+                #e2e8f0 var(--score) 100%
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.12);
         }
 
-        .skill-category h3 {
-            color: #243b64;
+        .circle-inner {
+            width: 180px;
+            height: 180px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .circle-inner h2 {
+            font-size: 39px;
+            color: #2563eb;
+            font-weight: 800;
+        }
+
+        .circle-inner p {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .score-description {
+            max-width: 460px;
+            line-height: 1.9;
+            color: #64748b;
+        }
+
+        .score-description h3 {
+            color: #1e293b;
+            font-size: 21px;
             margin-bottom: 12px;
         }
 
-        .skill-category p {
-            margin: 10px 0;
-            line-height: 1.6;
+        .score-description p {
+            font-size: 15px;
         }
 
-        .analysis-content {
+        .score-note {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 9px 14px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        /* SKILL CATEGORY */
+
+        .category-card {
+            padding: 23px;
+            background: #f8faff;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            margin-bottom: 18px;
+            transition: 0.3s;
+        }
+
+        .category-card:hover {
+            border-color: #93c5fd;
+            transform: translateY(-2px);
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+
+        .category-header h3 {
+            color: #1e293b;
+            font-size: 17px;
+        }
+
+        .category-score {
+            font-weight: 800;
+            color: #2563eb;
+            font-size: 15px;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: var(--score);
+            background: linear-gradient(90deg, #2563eb, #7c3aed);
+            border-radius: 20px;
+            animation: progressAnimation 1s ease;
+        }
+
+        @keyframes progressAnimation {
+            from {
+                width: 0;
+            }
+        }
+
+        .skill-label {
+            font-size: 13px;
+            font-weight: 750;
+            margin: 15px 0 10px;
+            color: #475569;
+        }
+
+        .skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .skill {
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .matched {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .missing {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .required {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .empty {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        /* AI FEEDBACK */
+
+        .ai-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .ai-card {
+            padding: 25px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            transition: 0.3s;
+        }
+
+        .ai-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.05);
+        }
+
+        .ai-card h3 {
+            font-size: 17px;
+            margin-bottom: 16px;
+            color: #1e293b;
+        }
+
+        .ai-card p {
+            color: #475569;
             line-height: 1.8;
-            white-space: pre-wrap;
-        }
-
-        .content-text {
-            line-height: 1.7;
+            font-size: 14px;
             overflow-wrap: anywhere;
         }
 
+        .ai-card ul {
+            padding-left: 20px;
+        }
+
+        .ai-card li {
+            color: #475569;
+            margin-bottom: 12px;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .summary-card {
+            background: #eff6ff;
+            border-left: 5px solid #2563eb;
+        }
+
+        .strength-card {
+            background: #f0fdf4;
+            border-left: 5px solid #16a34a;
+        }
+
+        .weakness-card {
+            background: #fff7ed;
+            border-left: 5px solid #ea580c;
+        }
+
+        .matching-card {
+            background: #ecfdf5;
+            border-left: 5px solid #059669;
+        }
+
+        .missing-card {
+            background: #fef2f2;
+            border-left: 5px solid #dc2626;
+        }
+
+        .suggestion-card {
+            background: #eff6ff;
+            border-left: 5px solid #3b82f6;
+        }
+
+        .assessment-card {
+            background: #faf5ff;
+            border-left: 5px solid #9333ea;
+            grid-column: span 2;
+        }
+
+        /* RAG RETRIEVAL */
+
+        details {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        summary {
+            padding: 17px 20px;
+            background: #f8fafc;
+            cursor: pointer;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .rag-content {
+            padding: 20px;
+        }
+
+        .chunk {
+            background: #f8fafc;
+            padding: 17px;
+            margin-bottom: 12px;
+            border-left: 4px solid #2563eb;
+            border-radius: 7px;
+            line-height: 1.8;
+            font-size: 13px;
+            color: #475569;
+            overflow-wrap: anywhere;
+        }
+
+        /* TECHNICAL INFORMATION */
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .info-item {
+            background: #f8faff;
+            padding: 23px 12px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .info-item h3 {
+            color: #2563eb;
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .info-item p {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        /* BUTTONS */
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 35px 0;
+        }
+
+        .download-btn,
         .back-button {
-            display: block;
-            width: fit-content;
-            margin: 25px auto;
-            padding: 12px 25px;
-            background: #243b64;
-            color: white;
+            display: inline-block;
+            padding: 15px 27px;
+            border-radius: 10px;
             text-decoration: none;
-            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            transition: 0.3s;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.2);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.3);
+        }
+
+        .back-button {
+            background: white;
+            color: #2563eb;
+            border: 1px solid #2563eb;
         }
 
         .back-button:hover {
-            background: #172b4d;
+            background: #eff6ff;
+            transform: translateY(-3px);
         }
 
-        hr {
-            border: 0;
-            border-top: 1px solid #ddd;
-            margin: 20px 0;
+        /* FOOTER */
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 20px;
         }
 
-        ul {
-            padding-left: 22px;
-            line-height: 1.9;
+        /* RESPONSIVE */
+
+        @media(max-width: 768px) {
+
+            body {
+                padding: 20px 12px;
+            }
+
+            .header h1 {
+                font-size: 29px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .score-container {
+                gap: 25px;
+                text-align: center;
+            }
+
+            .circle {
+                width: 185px;
+                height: 185px;
+            }
+
+            .circle-inner {
+                width: 150px;
+                height: 150px;
+            }
+
+            .circle-inner h2 {
+                font-size: 31px;
+            }
+
+            .ai-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .assessment-card {
+                grid-column: span 1;
+            }
+
+            .info-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .section-title {
+                font-size: 20px;
+            }
+
         }
 
-        .empty-message {
-            color: #777;
-            font-style: italic;
+        @media(max-width: 450px) {
+
+            .info-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .download-btn,
+            .back-button {
+                width: 100%;
+                text-align: center;
+            }
+
+            .category-card {
+                padding: 16px;
+            }
+
         }
+
     </style>
 
 </head>
 
 <body>
 
-    <div class="container">
+<div class="container">
 
-        <h1>AI Resume Analysis Results</h1>
+    <!-- HEADER -->
 
+    <div class="header">
 
-        <!-- OVERALL MATCH SCORE -->
-
-        <div class="result-box">
-
-            <h2 class="section-title">
-                Resume Matching Score
-            </h2>
-
-            <h3>Overall Match Score</h3>
-
-            <div class="score">
-                {{ match_score }}%
-            </div>
-
-            <p class="content-text">
-                Your resume matches
-                {{ match_score }}%
-                of the identified skills in the job description.
-            </p>
-
+        <div class="header-badge">
+            ✦ AI-Powered Career Assistant
         </div>
 
+        <h1>
+            AI Resume <span>Analyzer</span>
+        </h1>
 
-        <!-- SKILL CATEGORIZATION -->
+        <p>
+            Intelligent Resume Analysis and Job Matching Dashboard
+        </p>
 
-        <div class="result-box">
+    </div>
 
-            <h2 class="section-title">
-                Skill Categories
-            </h2>
 
-            {% for category, details in skill_categories.items() %}
+    <!-- OVERALL MATCH SCORE -->
 
-                <div class="skill-category">
+    <div class="card">
 
-                    <h3>{{ category }}</h3>
+        <h2 class="section-title">
+            📊 Overall Resume Match
+        </h2>
 
-                    <p>
-                        <strong>Category Score:</strong>
-                        {{ details.score }}%
-                    </p>
+        <div class="score-container">
 
-                    <p>
-                        <strong>Required Skills:</strong>
-                        {% if details.required %}
-                            {{ details.required | join(', ') }}
-                        {% else %}
-                            None
-                        {% endif %}
-                    </p>
+            <div class="circle"
+                 style="--score: {{ match_score }}%;">
 
-                    <p>
-                        <strong>Matching Skills:</strong>
-                        {% if details.matched %}
-                            {{ details.matched | join(', ') }}
-                        {% else %}
-                            None
-                        {% endif %}
-                    </p>
+                <div class="circle-inner">
 
-                    <p>
-                        <strong>Missing Skills:</strong>
-                        {% if details.missing %}
-                            {{ details.missing | join(', ') }}
-                        {% else %}
-                            None
-                        {% endif %}
-                    </p>
+                    <h2>{{ match_score }}%</h2>
+
+                    <p>Resume Match Score</p>
 
                 </div>
 
-            {% else %}
+            </div>
 
-                <p class="empty-message">
-                    No technical skills were identified in the job description.
+            <div class="score-description">
+
+                <h3>Resume Compatibility</h3>
+
+                <p>
+                    Your resume matches {{ match_score }}%
+                    of the skills identified in the job description.
+
+                    Review the skill categories below to identify
+                    your strengths and areas for improvement.
                 </p>
 
-            {% endfor %}
+                <div class="score-note">
+                    ✦ Keyword-based skill matching analysis
+                </div>
 
-        </div>
-
-
-        <!-- MATCHED SKILLS -->
-
-        <div class="result-box">
-
-            <h2 class="section-title">
-                Matching Skills
-            </h2>
-
-            {% if matched_skills %}
-
-                <ul>
-                    {% for skill in matched_skills %}
-                        <li>{{ skill }}</li>
-                    {% endfor %}
-                </ul>
-
-            {% else %}
-
-                <p class="empty-message">
-                    No matching skills found.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-
-        <!-- MISSING SKILLS -->
-
-        <div class="result-box">
-
-            <h2 class="section-title">
-                Missing Skills
-            </h2>
-
-            {% if missing_skills %}
-
-                <ul>
-                    {% for skill in missing_skills %}
-                        <li>{{ skill }}</li>
-                    {% endfor %}
-                </ul>
-
-            {% else %}
-
-                <p class="empty-message">
-                    No missing skills identified.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-
-        <!-- AI GENERATED ANALYSIS -->
-
-        <div class="result-box">
-
-            <h2 class="section-title">
-                AI Resume Analysis
-            </h2>
-
-            <div class="analysis-content">
-                {{ analysis }}
             </div>
 
         </div>
 
+    </div>
 
-        <!-- RETRIEVED RESUME CHUNKS -->
 
-        <div class="result-box">
+    <!-- SKILL CATEGORY ANALYSIS -->
 
-            <h2 class="section-title">
-                RAG Retrieved Resume Information
-            </h2>
+    <div class="card">
 
-            {% if retrieved_chunks %}
+        <h2 class="section-title">
+            🎯 Skill Category Analysis
+        </h2>
 
-                {% for chunk in retrieved_chunks %}
+        {% for category, details in skill_categories.items() %}
 
-                    <div class="skill-category">
+        <div class="category-card">
 
-                        <p class="content-text">
-                            {{ chunk }}
-                        </p>
+            <div class="category-header">
 
-                    </div>
+                <h3>{{ category }}</h3>
+
+                <span class="category-score">
+                    {{ details.score }}%
+                </span>
+
+            </div>
+
+            <div class="progress-bar">
+
+                <div class="progress-fill"
+                     style="--score: {{ details.score }}%;">
+                </div>
+
+            </div>
+
+            <p class="skill-label">
+                Required Skills
+            </p>
+
+            <div class="skills">
+
+                {% for skill in details.required %}
+
+                    <span class="skill required">
+                        {{ skill }}
+                    </span>
+
+                {% else %}
+
+                    <span class="empty">None</span>
 
                 {% endfor %}
 
-            {% else %}
+            </div>
 
-                <p class="empty-message">
-                    No relevant resume information retrieved.
+
+            <p class="skill-label">
+                Matching Skills
+            </p>
+
+            <div class="skills">
+
+                {% for skill in details.matched %}
+
+                    <span class="skill matched">
+                        ✓ {{ skill }}
+                    </span>
+
+                {% else %}
+
+                    <span class="empty">
+                        No matching skills
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+
+            <p class="skill-label">
+                Missing Skills
+            </p>
+
+            <div class="skills">
+
+                {% for skill in details.missing %}
+
+                    <span class="skill missing">
+                        ✕ {{ skill }}
+                    </span>
+
+                {% else %}
+
+                    <span class="empty">
+                        No missing skills
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+            <p class="empty">
+                No technical skills identified.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- AI FEEDBACK -->
+
+    <div class="card">
+
+        <h2 class="section-title">
+            🤖 AI-Powered Resume Feedback
+        </h2>
+
+        <div class="ai-grid">
+
+
+            <!-- RESUME SUMMARY -->
+
+            <div class="ai-card summary-card">
+
+                <h3>📄 Resume Summary</h3>
+
+                <p>
+                    {{ analysis_data.resume_summary }}
                 </p>
 
-            {% endif %}
+            </div>
+
+
+            <!-- STRENGTHS -->
+
+            <div class="ai-card strength-card">
+
+                <h3>🟢 Resume Strengths</h3>
+
+                <ul>
+
+                    {% for item in analysis_data.resume_strengths %}
+
+                        <li>{{ item }}</li>
+
+                    {% else %}
+
+                        <li>No strengths identified.</li>
+
+                    {% endfor %}
+
+                </ul>
+
+            </div>
+
+
+            <!-- WEAKNESSES -->
+
+            <div class="ai-card weakness-card">
+
+                <h3>🟠 Resume Weaknesses</h3>
+
+                <ul>
+
+                    {% for item in analysis_data.resume_weaknesses %}
+
+                        <li>{{ item }}</li>
+
+                    {% else %}
+
+                        <li>No weaknesses identified.</li>
+
+                    {% endfor %}
+
+                </ul>
+
+            </div>
+
+
+            <!-- MATCHING SKILLS -->
+
+            <div class="ai-card matching-card">
+
+                <h3>✅ Matching Skills</h3>
+
+                <ul>
+
+                    {% for item in analysis_data.matching_skills %}
+
+                        <li>{{ item }}</li>
+
+                    {% else %}
+
+                        <li>No matching skills identified.</li>
+
+                    {% endfor %}
+
+                </ul>
+
+            </div>
+
+
+            <!-- MISSING SKILLS -->
+
+            <div class="ai-card missing-card">
+
+                <h3>❌ Skills Not Found</h3>
+
+                <ul>
+
+                    {% for item in analysis_data.skills_not_found %}
+
+                        <li>{{ item }}</li>
+
+                    {% else %}
+
+                        <li>No missing skills identified.</li>
+
+                    {% endfor %}
+
+                </ul>
+
+            </div>
+
+
+            <!-- IMPROVEMENT SUGGESTIONS -->
+
+            <div class="ai-card suggestion-card">
+
+                <h3>💡 Improvement Suggestions</h3>
+
+                <ul>
+
+                    {% for item in analysis_data.improvement_suggestions %}
+
+                        <li>{{ item }}</li>
+
+                    {% else %}
+
+                        <li>No suggestions available.</li>
+
+                    {% endfor %}
+
+                </ul>
+
+            </div>
+
+
+            <!-- OVERALL ASSESSMENT -->
+
+            <div class="ai-card assessment-card">
+
+                <h3>⭐ Overall Assessment</h3>
+
+                <p>
+                    {{ analysis_data.overall_assessment }}
+                </p>
+
+            </div>
 
         </div>
 
+    </div>
 
-        <!-- TECHNICAL INFORMATION -->
 
-        <div class="result-box">
+    <!-- RAG RETRIEVED INFORMATION -->
 
-            <h2 class="section-title">
-                Technical Information
-            </h2>
+    <div class="card">
 
-            <p>
-                <strong>Total Chunks:</strong>
-                {{ chunks | length }}
-            </p>
+        <h2 class="section-title">
+            🧠 RAG Retrieved Information
+        </h2>
 
-            <p>
-                <strong>Embedding Count:</strong>
-                {{ embedding_count }}
-            </p>
+        <details>
 
-            <p>
-                <strong>Embedding Dimensions:</strong>
-                {{ embedding_dimensions }}
-            </p>
+            <summary>
+                View Retrieved Resume Information
+            </summary>
 
-            <p>
-                <strong>Stored Chunks in ChromaDB:</strong>
-                {{ stored_count }}
-            </p>
+            <div class="rag-content">
+
+                {% for chunk in retrieved_chunks %}
+
+                    <div class="chunk">
+                        {{ chunk }}
+                    </div>
+
+                {% else %}
+
+                    <p class="empty">
+                        No relevant information retrieved.
+                    </p>
+
+                {% endfor %}
+
+            </div>
+
+        </details>
+
+    </div>
+
+
+    <!-- TECHNICAL INFORMATION -->
+
+    <div class="card">
+
+        <h2 class="section-title">
+            ⚙️ Technical Information
+        </h2>
+
+        <div class="info-grid">
+
+            <div class="info-item">
+
+                <h3>{{ chunks | length }}</h3>
+
+                <p>Total Text Chunks</p>
+
+            </div>
+
+
+            <div class="info-item">
+
+                <h3>{{ embedding_count }}</h3>
+
+                <p>Generated Embeddings</p>
+
+            </div>
+
+
+            <div class="info-item">
+
+                <h3>{{ embedding_dimensions }}</h3>
+
+                <p>Embedding Dimensions</p>
+
+            </div>
+
+
+            <div class="info-item">
+
+                <h3>{{ stored_count }}</h3>
+
+                <p>Stored Chunks</p>
+
+            </div>
 
         </div>
 
+    </div>
 
-        <!-- BACK BUTTON -->
 
-        <a href="/" class="back-button">
-            Analyze Another Resume
+    <!-- ACTION BUTTONS -->
+
+    <div class="action-buttons">
+
+        <a href="{{ url_for('download_report', report_id=report_id) }}"
+           class="download-btn">
+
+            ⬇ Download Analysis Report (PDF)
+
+        </a>
+
+
+        <a href="/"
+           class="back-button">
+
+            ← Analyze Another Resume
+
         </a>
 
     </div>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        AI Resume Analyzer | Built with Python, Flask, RAG and Generative AI
+
+    </footer>
+
+</div>
 
 </body>
 
