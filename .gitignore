@@ -1,20 +1,38 @@
+# Environment variables and API keys
+.env
+.env.*
+
 # Virtual environment
 venv/
+.venv/
 env/
 
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
 
-# Uploaded resumes - never push personal documents
+# Local databases
+resume_history.db
+*.sqlite
+*.sqlite3
+
+# ChromaDB
+chroma_db/
+
+# Uploaded resumes
 uploads/*
 !uploads/.gitkeep
 
-# Environment variables
-.env
-
-# Vector database (when added)
-chroma_db/
-
 # IDE files
 .vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Build files
+build/
+dist/
+*.egg-info/
